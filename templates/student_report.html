@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Report</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'DM Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+
+  <header class="bg-slate-900 text-white px-6 py-5 shadow-md">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Student Report</h1>
+        <p class="text-slate-400 text-sm mt-1">
+          Manage student records, filter reports, and navigate to enrollment details
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <a href="{{ url_for('student_details') }}"
+           class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+          View Enrollment Report
+        </a>
+        <span class="text-slate-400 text-sm self-center">
+          {{ students|length }} student{% if students|length != 1 %}s{% endif %} shown
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="rounded-lg px-4 py-3 text-sm font-medium border
+            {% if category == 'error' %}
+              bg-red-50 text-red-700 border-red-200
+            {% elif category == 'success' %}
+              bg-green-50 text-green-700 border-green-200
+            {% else %}
+              bg-yellow-50 text-yellow-700 border-yellow-200
+            {% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {% set avg_gpa = (students | map(attribute='gpa') | list | sum / students|length) if students else 0 %}
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">Students Shown</p>
+        <p class="text-2xl font-bold text-slate-900 mt-1">{{ students|length }}</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">Average GPA</p>
+        <p class="text-2xl font-bold text-slate-900 mt-1">{{ "%.2f" | format(avg_gpa) }}</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">Majors</p>
+        <p class="text-2xl font-bold text-slate-900 mt-1">{{ majors|length }}</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">Grade Levels</p>
+        <p class="text-2xl font-bold text-slate-900 mt-1">{{ grades|length }}</p>
+      </div>
+    </div>
+
+
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">
+            {% if edit_student %}Edit Student{% else %}Add New Student{% endif %}
+          </h2>
+          <p class="text-sm text-slate-500 mt-1">
+            {% if edit_student %}
+              Update this student's information.
+            {% else %}
+              Create a new student record in the database.
+            {% endif %}
+          </p>
+        </div>
+      </div>
+
+      <form method="POST"
+        action="{% if edit_student %}{{ url_for('update_student', student_id=edit_student.id) }}{% else %}{{ url_for('student_report') }}{% endif %}">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Full Name</label>
+            <input
+              type="text"
+              name="student_name"
+              required
+              value="{{ edit_student.student_name if edit_student else '' }}"
+              placeholder="e.g. Jane Smith"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Major</label>
+            <input
+              type="text"
+              name="major"
+              required
+              value="{{ edit_student.major if edit_student else '' }}"
+              placeholder="e.g. Computer Science"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+            />
+          </div>
+
+
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Grade</label>
+            <input
+              type="text"
+              name="grade"
+              required
+              value="{{ edit_student.grade if edit_student else '' }}"
+              placeholder="e.g. Sophomore"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+            />
+          </div>
+
+          <!-- GPA -->
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">GPA</label>
+            <input
+              type="number"
+              name="gpa"
+              required
+              step="0.01"
+              min="0"
+              max="4"
+              value="{{ edit_student.gpa if edit_student else '' }}"
+              placeholder="0.00 – 4.00"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+            />
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap gap-2">
+          <button
+            type="submit"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+            {% if edit_student %}Save Changes{% else %}Add Student{% endif %}
+          </button>
+
+          {% if edit_student %}
+            <a href="{{ url_for('student_report') }}"
+               class="text-sm font-medium px-4 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition text-slate-600">
+              Cancel
+            </a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+
+
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">Filter Students</h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Generate a filtered student report from the database.
+          </p>
+        </div>
+      </div>
+
+      <form method="GET" action="{{ url_for('student_report') }}">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Min GPA</label>
+            <input
+              type="number"
+              name="min_gpa"
+              step="0.01"
+              min="0"
+              max="4"
+              value="{{ request.args.get('min_gpa', '') }}"
+              placeholder="0.00"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+            />
+          </div>
+
+
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Max GPA</label>
+            <input
+              type="number"
+              name="max_gpa"
+              step="0.01"
+              min="0"
+              max="4"
+              value="{{ request.args.get('max_gpa', '') }}"
+              placeholder="4.00"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+            />
+          </div>
+
+
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Major</label>
+            <select
+              name="major"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition bg-white">
+              <option value="">All Majors</option>
+              {% for m in majors %}
+                <option value="{{ m }}" {% if request.args.get('major') == m %}selected{% endif %}>
+                  {{ m }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Grade</label>
+            <select
+              name="grade"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition bg-white">
+              <option value="">All Grades</option>
+              {% for g in grades %}
+                <option value="{{ g }}" {% if request.args.get('grade') == g %}selected{% endif %}>
+                  {{ g }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap gap-2">
+          <button
+            type="submit"
+            class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+            Apply Filters
+          </button>
+
+          <a href="{{ url_for('student_report') }}"
+             class="text-sm font-medium px-4 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition text-slate-600">
+            Clear
+          </a>
+        </div>
+      </form>
+    </div>
+
+
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+      <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">Student Report Results</h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Data displayed below is retrieved directly from the database.
+          </p>
+        </div>
+        <a href="{{ url_for('student_details') }}"
+           class="text-sm font-medium text-indigo-600 hover:text-indigo-800 transition">
+          Open Enrollment Report →
+        </a>
+      </div>
+
+      {% if students %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+              <tr>
+                <th class="text-left px-6 py-3 font-medium">Name</th>
+                <th class="text-left px-6 py-3 font-medium">Major</th>
+                <th class="text-left px-6 py-3 font-medium">Grade</th>
+                <th class="text-left px-6 py-3 font-medium">GPA</th>
+                <th class="text-right px-6 py-3 font-medium">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-slate-100">
+              {% for student in students %}
+                <tr class="hover:bg-slate-50 transition">
+
+                  <td class="px-6 py-4 font-medium text-slate-900">
+                    {{ student.student_name }}
+                  </td>
+
+
+                  <td class="px-6 py-4 text-slate-600">
+                    {{ student.major }}
+                  </td>
+
+
+                  <td class="px-6 py-4 text-slate-600">
+                    {{ student.grade }}
+                  </td>
+
+                  <td class="px-6 py-4">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+                      {% if student.gpa >= 3.5 %}
+                        bg-green-100 text-green-800
+                      {% elif student.gpa >= 2.5 %}
+                        bg-yellow-100 text-yellow-800
+                      {% else %}
+                        bg-red-100 text-red-800
+                      {% endif %}">
+                      {{ "%.2f"|format(student.gpa) }}
+                    </span>
+                  </td>
+
+
+                  <td class="px-6 py-4 text-right whitespace-nowrap">
+                    <div class="flex flex-wrap justify-end gap-2">
+
+                      <a href="{{ url_for('student_profile', student_id=student.id) }}"
+                         class="text-slate-600 hover:text-slate-900 font-medium text-xs transition">
+                        Profile
+                      </a>
+
+                      <a href="{{ url_for('student_report', edit_id=student.id) }}"
+                         class="text-indigo-600 hover:text-indigo-800 font-medium text-xs transition">
+                        Edit
+                      </a>
+
+                      <form method="POST"
+                            action="{{ url_for('delete_student', student_id=student.id) }}"
+                            class="inline"
+                            onsubmit="return confirm('Delete {{ student.student_name }}?')">
+                        <button type="submit"
+                                class="text-red-500 hover:text-red-700 font-medium text-xs transition">
+                          Delete
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center py-16 text-slate-400">
+          <p class="text-lg font-medium">No students found</p>
+          <p class="text-sm mt-1">Try adjusting your filters or add a new student above.</p>
+        </div>
+      {% endif %}
+    </div>
+
+  </main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# databases
+*.sqlite
+*.db
+
+# python
+__pycache__/
+*.pyc
+
+# virtual env
+.venv/
+venv/
+
+# mac
+.DS_Store
+
+# large files
+*.zip
+*.mov
+*.mp4
+hw1.py
+hw2.py

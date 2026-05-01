@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>{{ student.student_name }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>body { font-family: 'DM Sans', sans-serif; }</style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+  <header class="bg-slate-900 text-white px-6 py-5 shadow-md">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">{{ student.student_name }}</h1>
+        <p class="text-slate-400 text-sm mt-1">Student Profile</p>
+      </div>
+      <a href="{{ url_for('student_report') }}"
+         class="text-sm text-indigo-300 hover:text-white transition">
+        ← Back to Report
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-8 space-y-6">
+
+    <!-- Student Info Card -->
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <h2 class="text-base font-semibold text-slate-800 mb-4">Student Information</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+        <div>
+          <p class="text-xs text-slate-500 uppercase tracking-wide font-medium">Name</p>
+          <p class="mt-1 font-semibold text-slate-900">{{ student.student_name }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500 uppercase tracking-wide font-medium">Major</p>
+          <p class="mt-1 font-semibold text-slate-900">{{ student.major }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500 uppercase tracking-wide font-medium">Grade</p>
+          <p class="mt-1 font-semibold text-slate-900">{{ student.grade }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500 uppercase tracking-wide font-medium">GPA</p>
+          <span class="mt-1 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+            {% if student.gpa >= 3.5 %}bg-green-100 text-green-800
+            {% elif student.gpa >= 2.5 %}bg-yellow-100 text-yellow-800
+            {% else %}bg-red-100 text-red-800{% endif %}">
+            {{ "%.2f"|format(student.gpa) }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enrollments -->
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+      <div class="px-6 py-4 border-b border-slate-100">
+        <h2 class="text-base font-semibold text-slate-800">Enrolled Courses</h2>
+        <p class="text-sm text-slate-500 mt-1">{{ enrollments|length }} enrollment{{ 's' if enrollments|length != 1 }}</p>
+      </div>
+
+      {% if enrollments %}
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+            <tr>
+              <th class="text-left px-6 py-3 font-medium">Course</th>
+              <th class="text-left px-6 py-3 font-medium">Section ID</th>
+              <th class="text-left px-6 py-3 font-medium">Time</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for enrollment, section, course in enrollments %}
+              <tr class="hover:bg-slate-50 transition">
+                <td class="px-6 py-4 font-medium text-slate-900">{{ course.course_name }}</td>
+                <td class="px-6 py-4 text-slate-600">{{ section.section_id }}</td>
+                <td class="px-6 py-4 text-slate-600">{{ section.time }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="text-center py-12 text-slate-400">
+          <p class="font-medium">No enrollments found</p>
+          <p class="text-sm mt-1">This student is not enrolled in any courses.</p>
+        </div>
+      {% endif %}
+    </div>
+
+  </main>
+</body>
+</html>
